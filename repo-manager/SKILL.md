@@ -1,12 +1,12 @@
 ---
 name: repo-manager
-description: Turn any directory — a config, a code project, skills, notes — into a versioned GitHub repo with a Keep a Changelog CHANGELOG.md, tool-generated files gitignored, and machine-specific values redacted via a git clean filter; then commit, tag vX.Y.Z releases matching changelog sections, and push. Use when the user asks to back up, version-control, or git-init a directory, or to redact machine-specific values, or to manage the doc/stage/commit/tag/push lifecycle of an already managed repo.
+description: Turn any directory — a config, a code project, skills, notes — into a versioned GitHub repo with a Keep a Changelog CHANGELOG.md, tool-generated files gitignored, and machine-specific values redacted via a git clean filter; then commit, push, and tag vX.Y.Z releases matching changelog sections after the push. Use when the user asks to back up, version-control, or git-init a directory, or to redact machine-specific values, or to manage the doc/stage/commit/push/tag lifecycle of an already managed repo.
 ---
 
 # Repo manager
 
 Own the full lifecycle of the user's personal repos — configs, code, skills, notes:
-assess, init, document, redact, commit, tag, push to GitHub, and maintain. If an
+assess, init, document, redact, commit, push to GitHub, tag the release, and maintain. If an
 established managed repo exists, read its CHANGELOG.md and .gitattributes first to
 match its conventions.
 
@@ -38,16 +38,18 @@ match its conventions.
   public only when the user explicitly asks; then verify visibility matches exactly
   what they asked for.
 - **No macOS junk in .gitignore** (no `.DS_Store` section unless the project is on macOS).
-- **Always push with a tag.** A push is a release: version the Unreleased section,
-  tag, push. No push goes out without a version tag. Never force-push unless the
-  user explicitly asks.
+- **The tag is the release; the push is just a sync.** Pushing never versions or
+  tags anything. A release happens at tagging time: version the Unreleased section,
+  tag, push the tag — always after the tagged commit is already on the remote, never
+  before. Never force-push unless the user explicitly asks.
 - **Call semantics — each call means the full chain up to and including itself.**
   The cycle order is always: doc change (README/CHANGELOG, see "CHANGELOG.md and
-  README always") → stage → commit → push. Whatever the wording, a request maps to
-  one of these steps, and everything from the start of the chain through that step
+  README always") → stage → commit → push → tag. Whatever the wording, a request maps
+  to one of these steps, and everything from the start of the chain through that step
   runs: staging = doc change + `git add`; committing = doc change + stage + commit;
-  pushing = doc change + stage + commit + release (version Unreleased, tag) + push.
-  Versions and tags belong to push only — a commit request never picks a version
+  pushing = committing + `git push origin main` — no version, no tag; tagging =
+  pushing + release (version Unreleased, annotated tag, push the tag). Versions and
+  tags belong to the tag step only — a commit or push request never picks a version
   number or creates a tag.
 - **Respect stated limits.** Any request that sets a boundary — hold off on pushing,
   keep it local, nothing beyond staging or committing, no remote — is a hard stop:
@@ -65,7 +67,7 @@ match its conventions.
 3. **CHANGELOG.md** with the header block above, a `## [Unreleased]` section, and
    `### Added` bullets describing: what the repo starts from (a shipped default, a
    scaffold, a fresh start), every deliberate modification vs that base, and every
-   extra file/hook/function with what it does. The first push renames this section
+   extra file/hook/function with what it does. The first release renames this section
    to `## [0.1.0] - <date>`.
 4. **README.md** reflecting the current state of the repo: what it is, requirements,
    installation, structure tree, and per-file descriptions.
@@ -106,30 +108,35 @@ values, the repo stores a redacted version.
    docs. **Never reconfigure the local filter by copy-pasting the documented command**;
    doing so silently drops machine-only rules and can leak them on the next commit.
 
-## Commit, tag, push
+## Commit, push, tag
 
-- **Release at push, not at commit.** Commits stay unversioned; the push is the
-  release point. A push converts `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD`,
-  version derived from its content: new capability → minor (0.2.0), tweak/fix →
-  patch (0.1.1). The tag then always describes everything that actually ships, even
-  when several calls chained up before it. Fold the renamed section into the
-  unpushed change commit via `git commit --amend --no-edit` (verify with
-  `git log origin/main..main`); otherwise make a small release commit.
+- **Release at tag, not at push or commit.** Commits and pushes stay unversioned;
+  the tag is the release point. A release converts `## [Unreleased]` into
+  `## [X.Y.Z] - YYYY-MM-DD`, version derived from its content: new capability →
+  minor (0.2.0), tweak/fix → patch (0.1.1). The tag then always describes everything
+  that actually ships, even when several calls chained up before it. Fold the renamed
+  section into the still-unpushed change commit via `git commit --amend --no-edit`
+  (verify with `git log origin/main..main`); if the commit is already pushed, make a
+  small release commit — never amend a pushed commit.
+- **Push main before tagging.** The tag is created only after the commit it points to
+  is on the remote: `git push origin main` first. The tag never dangles on a commit
+  the remote doesn't have.
 - **Tag every release** with an annotated tag matching its changelog section:
-  `git tag -a v0.2.0 -m "<subject>"`. If the computed tag already exists, the version
+  `git tag -a v0.2.0 -m "<subject>"`, then push the tag with
+  `git push origin v0.2.0`. If the computed tag already exists, the version
   is stale — bump to the next free patch/minor. Never overwrite or move a tag.
 - **Sync before pushing.** `git fetch origin` and check `git log main..origin/main`;
   if the remote is ahead, `git rebase origin/main` first — these repos move between
   machines. Force-push only when the user explicitly asks for it.
 - **Monorepos:** one CHANGELOG.md per project; prefix tags with the project name —
   `<project>-vX.Y.Z`, e.g. `repo-manager-v1.0.0` — so they never collide.
-- **No origin yet?** A push request on a repo without a remote includes creating it —
-  same flow as creating the repo below.
+- **No origin yet?** A push or release request on a repo without a remote includes
+  creating it — same flow as creating the repo below.
 - **Create the remote + push in one step:**
   `gh repo create <name> --private --source=. --remote=origin --push --description "<project>"`
-  Repo name = the directory's basename.
-- **Push tags** with `git push origin main --tags`, or `git push origin vX.Y.Z` for a
-  single tag. After pushing, confirm with `git log --oneline --decorate -3`.
+  Repo name = the directory's basename. Tag only after the visibility check.
+- **Confirm the release** with `git log --oneline --decorate -3` — it shows the
+  tagged commit and the pushed refs.
 
 ## Full maintenance (on an existing repo)
 
@@ -140,9 +147,9 @@ values, the repo stores a redacted version.
 3. Update docs so they mirror the repo's current state: changelog entries under
    `## [Unreleased]` (`### Added`/`### Changed`/`### Fixed`), and sync the README
    (structure tree, file sections, changed instructions) — always, without asking.
-4. `git add -A` → commit → release (version Unreleased, tag) → push. Report the
-   commit hash as a hyperlink to the remote commit (when a remote exists), plus tag
-   and pushed refs.
+4. `git add -A` → commit → push → release (version Unreleased, tag, push the tag).
+   Report the commit hash as a hyperlink to the remote commit (when a remote exists),
+   plus tag and pushed refs.
 
 ## Request semantics
 
@@ -154,10 +161,11 @@ matching step — always starting from the doc change, per the hard preferences.
 | Review / document the changes, nothing more | Assess + doc change — not even staged |
 | Stop at staging | Doc change → `git add`, stop |
 | Commit | Doc change → stage → commit — no version, no tag, no push |
-| Push / publish / get it onto GitHub | Doc change → stage → commit → version Unreleased → tag → push |
-| Push, but no remote exists yet | Same as creating the repo: private `gh repo create` + push + visibility check |
-| Create the repo / put it on GitHub | Doc change → stage → commit → version Unreleased → tag → `gh repo create` + push → verify visibility |
-| Take care of everything end to end | diff → doc change → stage → commit → release (version + tag) → push |
+| Push / publish / get it onto GitHub | Doc change → stage → commit → push — no version, no tag |
+| Tag / release / cut a version | Doc change → stage → commit → push → version Unreleased → tag → push the tag |
+| Push, but no remote exists yet | Same as creating the repo: private `gh repo create` + push + visibility check — no version, no tag |
+| Create the repo / put it on GitHub | Doc change → stage → commit → `gh repo create` + push → verify visibility — no version, no tag |
+| Take care of everything end to end | diff → doc change → stage → commit → push → release (version Unreleased, tag, push the tag) |
 
 ## Worked example (condensed)
 
@@ -168,7 +176,9 @@ matching step — always starting from the doc change, per the hard preferences.
   plus one machine-only deletion rule kept out of docs.
 - `CHANGELOG.md` documented the modifications + an "Excluded from the repository"
   section.
-- Shipped as: commit (no trailer) → Unreleased renamed to `[0.1.0] - <date>`, tagged
-  `v0.1.0` → `gh repo create fish --private --source=. --remote=origin --push`
-  → verify PRIVATE → `git push origin v0.1.0`. A later abbreviations tweak: entries
-  under Unreleased; the next push renamed it to `[0.1.1]`, tagged `v0.1.1`, pushed.
+- Shipped as: commit (no trailer) → release: Unreleased renamed to `[0.1.0] - <date>`
+  and folded into the unpushed commit via amend → `gh repo create fish --private
+  --source=. --remote=origin --push` → verify PRIVATE → tagged `v0.1.0` →
+  `git push origin v0.1.0`. A later abbreviations tweak: entries under Unreleased;
+  the next release renamed it to `[0.1.1]`, folded in, pushed main, tagged `v0.1.1`,
+  pushed the tag.

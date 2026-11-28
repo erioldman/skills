@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0] - 2026-11-28
+
+### Changed
+
+- The tag is the release; the push is just a sync: pushing never versions or tags,
+  and a release happens at tagging time — version `## [Unreleased]` into
+  `## [X.Y.Z] - <date>`, push main, then tag the pushed commit and push the tag.
+  The tag never dangles on a commit the remote doesn't have.
+- The Unreleased rename folds into the still-unpushed change commit via amend; once
+  a commit is pushed it is only ever followed by a small release commit.
+- Request semantics: push rows no longer pick a version or create a tag; a separate
+  "tag / release / cut a version" intent runs the chain through the tag.
+
 ## [1.0.4] - 2026-11-28
 
 ### Changed
