@@ -54,6 +54,11 @@ match its conventions.
   pushing + release (version Unreleased, annotated tag, push the tag). Versions and
   tags belong to the tag step only — a commit or push request never picks a version
   number or creates a tag.
+- **No staging on the fly.** Modifications — code, config, docs alike — stay
+  unstaged as they are made. Never `git add` after each edit to "keep the index
+  current": the index must stay free so pending work can later be split into
+  separate logical commits via partial staging. `git add` runs only when the chain
+  reaches the stage step (or the user explicitly asks to stage).
 - **Respect stated limits.** Any request that sets a boundary — hold off on pushing,
   keep it local, nothing beyond staging or committing, no remote — is a hard stop:
   the chain runs up to the last allowed step and stops there. The stage step itself
@@ -116,7 +121,10 @@ values, the repo stores a redacted version.
 - **One logical unit per commit — propose separation otherwise.** Before committing,
   judge whether the pending changes belong together; if they don't, propose splitting
   them into separate commits (each with its own conventional subject) instead of
-  bundling everything into one.
+  bundling everything into one. Staging is per commit: `git add` only the files — or
+  hunks (`git add -p`) — belonging to the unit being committed, and leave the rest of
+  the working tree unstaged for the following commits. Never `git add -A` across
+  what should be several commits.
 - **Release at tag, not at push or commit.** Commits and pushes stay unversioned;
   the tag is the release point. A release converts `## [Unreleased]` into
   `## [X.Y.Z] - YYYY-MM-DD`, version derived from its content: new capability →
@@ -154,9 +162,11 @@ values, the repo stores a redacted version.
 3. Update docs so they mirror the repo's current state: changelog entries under
    `## [Unreleased]` (`### Added`/`### Changed`/`### Fixed`), and sync the README
    (structure tree, file sections, changed instructions) — always, without asking.
-4. `git add -A` → commit → push → release (version Unreleased, tag, push the tag).
-   Report the commit hash as a hyperlink to the remote commit (when a remote exists),
-   plus tag and pushed refs.
+4. Split the pending changes into logical units (see "Commit, push, tag"); per unit,
+   stage only its files (`git add <paths>`, `git add -p` for hunks — never a blanket
+   `git add -A`) → commit. Then push → release (version Unreleased, tag, push the
+   tag). Report each commit hash as a hyperlink to the remote commit (when a remote
+   exists), plus tag and pushed refs.
 
 ## Request semantics
 

@@ -15,6 +15,10 @@ assess → init → changelog → privacy pass → commit → push → tag → m
   - whole tool-generated files (lockfiles, caches, exports) → `.gitignore`,
   - machine-specific values inside shareable files → a git clean filter: the working
     tree keeps real values, the repo stores placeholders (`/path/to/<dir>/`).
+- **Commit one logical unit at a time** — pending changes that don't belong together
+  are proposed as separate commits; each commit stages only its own files or hunks.
+  Modifications stay unstaged until the stage step, keeping the index free for
+  partial staging.
 - **Conventional Commits** — messages are `type: short imperative subject`
   (`feat`, `fix`, `docs`, `refactor`, `chore`; doc-only cycles are `docs:`), optional
   bullet body, no `Co-authored-by` trailer.
