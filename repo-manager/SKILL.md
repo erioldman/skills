@@ -12,8 +12,10 @@ match its conventions.
 
 ## Hard preferences (never violate)
 
-- **No `Co-authored-by` trailer.** Commit messages are a short imperative subject line,
-  optional short bullet body, nothing else.
+- **No `Co-authored-by` trailer.** Commit messages follow Conventional Commits:
+  `type: short imperative subject` with a type like `feat`, `fix`, `docs`,
+  `refactor`, or `chore` (doc-only cycles are `docs:`), optional short bullet
+  body, nothing else.
 - **CHANGELOG.md and README always.** Both are living documentation and must always
   reflect the current state of the repo. Changelog follows Keep a Changelog
   (https://keepachangelog.com/en/1.1.0/) with this header block:
@@ -31,7 +33,8 @@ match its conventions.
   the changelog's `## [Unreleased]` section (`### Added`/`### Changed`/`### Fixed`)
   plus the matching README parts (structure tree, file descriptions, instructions).
   Never ask permission for README updates; keeping it current is part of the job.
-  Extend the existing `## [Unreleased]` section — never open a second one.
+  Extend the existing `## [Unreleased]` section — never open a second one. Every
+  changelog entry is a one-liner: one bullet, one line, no wrapped entries.
 
 - **Private by default.** After creating any remote, verify:
   `gh repo view <owner>/<name> --json visibility` → must be `PRIVATE`. Make a repo
@@ -110,6 +113,10 @@ values, the repo stores a redacted version.
 
 ## Commit, push, tag
 
+- **One logical unit per commit — propose separation otherwise.** Before committing,
+  judge whether the pending changes belong together; if they don't, propose splitting
+  them into separate commits (each with its own conventional subject) instead of
+  bundling everything into one.
 - **Release at tag, not at push or commit.** Commits and pushes stay unversioned;
   the tag is the release point. A release converts `## [Unreleased]` into
   `## [X.Y.Z] - YYYY-MM-DD`, version derived from its content: new capability →

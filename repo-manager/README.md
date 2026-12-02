@@ -15,6 +15,9 @@ assess → init → changelog → privacy pass → commit → push → tag → m
   - whole tool-generated files (lockfiles, caches, exports) → `.gitignore`,
   - machine-specific values inside shareable files → a git clean filter: the working
     tree keeps real values, the repo stores placeholders (`/path/to/<dir>/`).
+- **Conventional Commits** — messages are `type: short imperative subject`
+  (`feat`, `fix`, `docs`, `refactor`, `chore`; doc-only cycles are `docs:`), optional
+  bullet body, no `Co-authored-by` trailer.
 - **Release** — the tag is the release; the push is just a sync. A push carries no
   version and no tag. A release versions `## [Unreleased]` into `## [X.Y.Z] - <date>`,
   folds the rename into the still-unpushed change commit, pushes main, then tags the

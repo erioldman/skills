@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- Commit messages follow Conventional Commits — `type: short imperative subject` with types like `feat`, `fix`, `docs`, `refactor`, `chore`; doc-only cycles are `docs:`.
+- One logical unit per commit: when pending changes don't belong together, propose separate commits instead of bundling them.
+
 ## [2.0.0] - 2026-11-28
 
 ### Changed
